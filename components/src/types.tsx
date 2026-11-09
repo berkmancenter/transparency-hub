@@ -11,9 +11,16 @@ export type Platform = {
     provider?: string;
     relatedCompanies?: string[];
   },
+  // Keyed by policy display name. Current records hold a list of named sources;
+  // older records may still hold a bare URL or list of URLs.
   doc_urls: {
-    [key: string]: string
+    [key: string]: string | string[] | DocUrlSource[]
   };
+};
+
+export type DocUrlSource = {
+  name: string;
+  urls: string[];
 };
 
 export type UrlData = {
@@ -38,6 +45,17 @@ export type Document = {
   formats: {
     [key: string]: DocumentFormat;
   };
+};
+
+// A record in the `changes` collection: a diff between two captures of one
+// policy, with the diff JSON itself stored in GCS at public_url
+export type PolicyChange = {
+  _id: ObjectId;
+  company_id: string;
+  type: string;
+  older_date_fetched: Date;
+  newer_date_fetched: Date;
+  public_url: string;
 };
 
 export type DocumentTableData = {

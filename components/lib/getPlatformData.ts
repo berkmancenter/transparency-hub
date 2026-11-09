@@ -39,22 +39,28 @@ function buildDocumentIndex(documents: PolicyDocument[], typeMapping: Record<str
   }, {});
 }
 
+// The Wayback Machine link for a capture, built from its dominant format's original_url
+export function getWaybackUrl(doc: Pick<PolicyDocument, 'date_fetched' | 'formats'>): string | undefined {
+  const { date_fetched, formats } = doc;
+  const url_date = `${date_fetched.getFullYear()}${String(date_fetched.getMonth() + 1).padStart(2, '0')}${String(date_fetched.getDate()).padStart(2, '0')}000000`;
+
+  const dominantFormat = DOMINANT_FORMAT_ORDER.find((format) => firstUrl(formats[format]?.original_url))
+    ?? Object.keys(formats).find((format) => firstUrl(formats[format]?.original_url));
+  const original_url = dominantFormat ? firstUrl(formats[dominantFormat].original_url) : undefined;
+  if (!original_url) return undefined;
+
+  const isWaybackUrl = original_url.match(/web\.archive\.org/);
+  return isWaybackUrl ? original_url : `${WAYBACK_URL}${url_date}/${original_url}`;
+}
+
 function buildWaybackIndex(documents: PolicyDocument[], typeMapping: Record<string, string>): WaybackIndex {
   return documents.reduce<WaybackIndex>((index, doc) => {
-    const { date_fetched, formats } = doc;
+    const waybackUrl = getWaybackUrl(doc);
+    if (!waybackUrl) return index;
+
     const type = typeMapping[doc.type] || doc.type;
-    const date = formatDate(date_fetched);
-    const url_date = `${date_fetched.getFullYear()}${String(date_fetched.getMonth() + 1).padStart(2, '0')}${String(date_fetched.getDate()).padStart(2, '0')}000000`;
-
-    const dominantFormat = DOMINANT_FORMAT_ORDER.find((format) => firstUrl(formats[format]?.original_url))
-      ?? Object.keys(formats).find((format) => firstUrl(formats[format]?.original_url));
-    const original_url = dominantFormat ? firstUrl(formats[dominantFormat].original_url) : undefined;
-    if (!original_url) return index;
-
     if (!index[type]) index[type] = {};
-
-    const isWaybackUrl = original_url.match(/web\.archive\.org/);
-    index[type][date] = isWaybackUrl ? original_url : `${WAYBACK_URL}${url_date}/${original_url}`;
+    index[type][formatDate(doc.date_fetched)] = waybackUrl;
     return index;
   }, {});
 }
