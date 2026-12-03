@@ -41,8 +41,9 @@ export async function getCaptureContent(options: CaptureContentOptions): Promise
   if (!doc) throw new ApiError(`No ${options.format} capture found for ${platform.name} ${options.policy}`, 404);
 
   const capture = toPublicCapture(doc, platform.name, policyNameMap(platform.doc_urls));
+  // download_url ends in the file's extension, so match on that as well as the key
   const file = Object.entries(capture.formats)
-    .find(([key]) => key === options.format || doc.formats[key]?.extension === options.format)?.[1];
+    .find(([key, { download_url }]) => key === options.format || download_url.endsWith(`.${options.format}`))?.[1];
   if (!file) throw new ApiError(`No ${options.format} capture found`, 404);
 
   const response = await fetch(file.download_url).catch(() => null);

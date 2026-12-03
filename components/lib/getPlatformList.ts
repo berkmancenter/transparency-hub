@@ -1,7 +1,7 @@
 import { Filter } from "mongodb";
 import { connectToDatabase } from "./mongodb";
 import { DocUrlSource, Platform } from "@/components/src/types";
-import { Pagination, escapeRegex, toPolicyKey } from "./publicApi";
+import { Pagination, escapeRegex, policyDisplayNamePattern, toPolicyKey } from "./publicApi";
 
 export type PlatformListOptions = Pagination & {
   q?: string;            // words that must all appear in the platform name
@@ -60,15 +60,15 @@ export async function getPlatformList(options: PlatformListOptions): Promise<{ t
     });
   }
 
-  // doc_urls keys are display names ("Privacy Policy"); compare them as slugs so
-  // callers can pass either form
+  // doc_urls keys are display names ("Privacy Policy"); match any key whose slug
+  // equals the requested policy's, so callers can pass either form
   options.policies?.forEach((policy) => {
     clauses.push({
       $expr: {
-        $in: [toPolicyKey(policy), {
+        $anyElementTrue: [{
           $map: {
             input: { $objectToArray: { $ifNull: ["$doc_urls", {}] } },
-            in: { $replaceAll: { input: { $toLower: "$$this.k" }, find: " ", replacement: "_" } },
+            in: { $regexMatch: { input: "$$this.k", regex: policyDisplayNamePattern(toPolicyKey(policy)), options: "i" } },
           },
         }],
       },

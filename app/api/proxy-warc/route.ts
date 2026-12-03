@@ -1,13 +1,36 @@
 import { NextRequest, NextResponse } from 'next/server'
 
+// Only the hub's own archive bucket may be proxied. Any public GCS bucket would
+// otherwise be served from this origin, letting someone host a page there and
+// have it render as the hub.
+const ALLOWED_ORIGIN = 'https://storage.googleapis.com'
+const ALLOWED_PATH_PREFIX = '/transparency_hub_documents/'
+
+// Archived files never change once written, so the edge can keep them
+const CACHE_CONTROL = 'public, max-age=86400, s-maxage=604800, immutable'
+
+// Parse rather than string-match: fetch() normalizes "..", so a prefix check on
+// the raw string could be escaped with ".../transparency_hub_documents/../other/"
+function toAllowedUrl(raw: string | null): string | null {
+  if (!raw) return null
+  try {
+    const url = new URL(raw)
+    if (url.origin !== ALLOWED_ORIGIN || !url.pathname.startsWith(ALLOWED_PATH_PREFIX)) return null
+    if (url.username || url.password) return null
+    return url.href
+  } catch {
+    return null
+  }
+}
 
 async function handleRequest(request: NextRequest, method: 'GET' | 'HEAD') {
-  const url = request.nextUrl.searchParams.get('url')
+  const rawUrl = request.nextUrl.searchParams.get('url')
 
-  console.log(`[Proxy] ${method} request received for:`, url)
+  console.log(`[Proxy] ${method} request received for:`, rawUrl)
 
-  if (!url || !url.startsWith('https://storage.googleapis.com/')) {
-    console.error('[Proxy] Invalid URL:', url)
+  const url = toAllowedUrl(rawUrl)
+  if (!url) {
+    console.error('[Proxy] Invalid URL:', rawUrl)
     return NextResponse.json({ error: 'Invalid URL' }, { status: 400 })
   }
 
@@ -37,6 +60,9 @@ async function handleRequest(request: NextRequest, method: 'GET' | 'HEAD') {
           'Access-Control-Allow-Origin': '*',
           'Content-Type': response.headers.get('Content-Type') || 'application/octet-stream',
           'Content-Length': response.headers.get('Content-Length') || '0',
+          'Cache-Control': CACHE_CONTROL,
+          'X-Content-Type-Options': 'nosniff',
+          'Content-Security-Policy': 'sandbox',
         },
       })
     }
@@ -50,6 +76,11 @@ async function handleRequest(request: NextRequest, method: 'GET' | 'HEAD') {
         'Access-Control-Allow-Origin': '*',
         'Content-Type': response.headers.get('Content-Type') || 'application/octet-stream',
         'Content-Length': data.byteLength.toString(),
+        'Cache-Control': CACHE_CONTROL,
+        // Archived files can be HTML; if one is opened directly, don't let it
+        // run scripts on this origin
+        'X-Content-Type-Options': 'nosniff',
+        'Content-Security-Policy': 'sandbox',
       },
     })
   } catch (error) {

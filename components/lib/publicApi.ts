@@ -4,6 +4,16 @@ import { Db, ObjectId } from "mongodb";
 import { Platform } from "@/components/src/types";
 
 const CACHE_CONTROL = "public, s-maxage=300, stale-while-revalidate=600";
+// Client errors are cached briefly so a repeated bad request doesn't reach the
+// database each time; server errors are never cached
+const CLIENT_ERROR_CACHE_CONTROL = "public, s-maxage=60";
+
+// nosniff stops browsers from rendering a response as HTML, since error
+// messages echo parameters and raw content can be a captured web page
+const BASE_HEADERS = {
+  "Access-Control-Allow-Origin": "*",
+  "X-Content-Type-Options": "nosniff",
+};
 
 // Thrown for bad input; routes turn it into a response with this status
 export class ApiError extends Error {
@@ -15,22 +25,14 @@ export class ApiError extends Error {
 export function apiJson(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: {
-      "Content-Type": "application/json",
-      "Cache-Control": CACHE_CONTROL,
-      "Access-Control-Allow-Origin": "*",
-    },
+    headers: { ...BASE_HEADERS, "Content-Type": "application/json", "Cache-Control": CACHE_CONTROL },
   });
 }
 
 export function apiText(body: string): Response {
   return new Response(body, {
     status: 200,
-    headers: {
-      "Content-Type": "text/plain; charset=utf-8",
-      "Cache-Control": CACHE_CONTROL,
-      "Access-Control-Allow-Origin": "*",
-    },
+    headers: { ...BASE_HEADERS, "Content-Type": "text/plain; charset=utf-8", "Cache-Control": CACHE_CONTROL },
   });
 }
 
@@ -40,7 +42,11 @@ export function apiError(error: unknown, context: string): Response {
   const message = error instanceof ApiError ? error.message : context;
   return new Response(JSON.stringify({ error: message }), {
     status,
-    headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" },
+    headers: {
+      ...BASE_HEADERS,
+      "Content-Type": "application/json",
+      "Cache-Control": status < 500 ? CLIENT_ERROR_CACHE_CONTROL : "no-store",
+    },
   });
 }
 
@@ -119,8 +125,18 @@ export function toIsoDate(date: Date): string {
 
 // Policies are stored as slugs (privacy_policy) but displayed by the keys of a
 // platform's doc_urls (Privacy Policy). Accept either form from callers.
+// Must match how documents_v2.type is written: lowercase, each run of
+// whitespace becomes "_", and everything else (hyphens included) is kept, so
+// "Anti-Spam Policy" is stored as "anti-spam_policy".
 export function toPolicyKey(name: string): string {
-  return name.trim().toLowerCase().replace(/[\s-]+/g, "_");
+  return name.trim().toLowerCase().replace(/\s+/g, "_");
+}
+
+// A case-insensitive pattern matching every display name whose toPolicyKey is
+// `key`, for queries on doc_urls keys (MongoDB can't apply the replace itself).
+// Each "_" in the key may come from a literal underscore or a run of whitespace.
+export function policyDisplayNamePattern(key: string): string {
+  return `^${key.split("_").map(escapeRegex).join("(?:_|\\s+)")}$`;
 }
 
 export function policyNameMap(docUrls: Platform["doc_urls"] | undefined): Record<string, string> {
@@ -160,7 +176,8 @@ export function hasFormatExpr(format: string) {
       $gt: [{
         $size: {
           $filter: {
-            input: { $objectToArray: { $ifNull: ["$formats", {}] } },
+            // Missing or non-object formats count as having no formats
+            input: { $objectToArray: { $cond: [{ $eq: [{ $type: "$formats" }, "object"] }, "$formats", {}] } },
             cond: { $or: [{ $eq: ["$$this.k", format] }, { $eq: ["$$this.v.extension", format] }] },
           },
         },

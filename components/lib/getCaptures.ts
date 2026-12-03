@@ -1,7 +1,7 @@
 import { Filter } from "mongodb";
 import { connectToDatabase } from "./mongodb";
 import { Document as PolicyDocument } from "@/components/src/types";
-import { getWaybackUrl } from "./getPlatformData";
+import { formatExtension, getWaybackUrl, safeFormats } from "./getPlatformData";
 import { Pagination, endOfDay, hasFormatExpr, policyNameMap, requirePlatform, toIsoDate, toPolicyKey } from "./publicApi";
 
 export type CaptureOptions = Pagination & {
@@ -25,11 +25,13 @@ export type PublicCapture = {
 };
 
 export function toPublicCapture(doc: PolicyDocument, platformName: string, names: Record<string, string>): PublicCapture {
+  // A capture with no usable formats is still listed, with formats: {} and no
+  // wayback_url, instead of failing the whole page
   const formats: PublicCapture["formats"] = {};
-  Object.entries(doc.formats || {}).forEach(([format, { extension, original_url }]) => {
+  Object.entries(safeFormats(doc.formats)).forEach(([format, entry]) => {
     formats[format] = {
-      download_url: `${doc.public_url}.${extension}`,
-      original_urls: original_url ? ([] as string[]).concat(original_url) : [],
+      download_url: `${doc.public_url}.${formatExtension(format, entry)}`,
+      original_urls: entry.original_url ? ([] as string[]).concat(entry.original_url).filter((url) => typeof url === "string") : [],
     };
   });
 

@@ -76,7 +76,11 @@ export async function getPolicyDiff(options: DiffOptions): Promise<PolicyDiff> {
 
   const response = await fetch(change.public_url).catch(() => null);
   if (!response?.ok) throw new ApiError("Failed to fetch diff from storage", 502);
-  const file: DiffFile = await response.json();
+  // Storage answered but the stored file is broken: our error, not the network's
+  const file = (await response.json().catch(() => null)) as Partial<DiffFile> | null;
+  if (!file || !Array.isArray(file.diff) || !file.diff.every(Array.isArray)) {
+    throw new ApiError("The stored diff file for this change is malformed", 500);
+  }
 
   let wordsAdded = 0;
   let wordsRemoved = 0;
@@ -87,7 +91,7 @@ export async function getPolicyDiff(options: DiffOptions): Promise<PolicyDiff> {
     return { text, status: isAdded ? "added" : isRemoved ? "removed" : "unchanged" };
   });
 
-  const topics = file.topic_changes || {};
+  const topics = file.topic_changes && typeof file.topic_changes === "object" ? file.topic_changes : {};
 
   return {
     id: change._id.toString(),
@@ -99,8 +103,8 @@ export async function getPolicyDiff(options: DiffOptions): Promise<PolicyDiff> {
     diff_url: change.public_url,
     words_added: wordsAdded,
     words_removed: wordsRemoved,
-    topics_added: Object.keys(topics).filter((topic) => topics[topic][0] === true),
-    topics_removed: Object.keys(topics).filter((topic) => topics[topic][1] === true),
+    topics_added: Object.keys(topics).filter((topic) => topics[topic]?.[0] === true),
+    topics_removed: Object.keys(topics).filter((topic) => topics[topic]?.[1] === true),
     ...(options.includeDiff && { diff: segments }),
   };
 }

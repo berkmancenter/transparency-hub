@@ -17,7 +17,7 @@ export async function getArchiveStats(): Promise<ArchiveStats> {
 
   const [platformCount, captureCount, [first], [last], byType] = await Promise.all([
     database.collection("companies").countDocuments(),
-    documents.estimatedDocumentCount(),
+    documents.countDocuments({}),
     documents.find({}, { projection: { date_fetched: 1 } }).sort({ date_fetched: 1 }).limit(1).toArray(),
     documents.find({}, { projection: { date_fetched: 1 } }).sort({ date_fetched: -1 }).limit(1).toArray(),
     documents.aggregate<{ _id: string; captures: number; platforms: number }>([

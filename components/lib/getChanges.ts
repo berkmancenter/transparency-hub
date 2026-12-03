@@ -37,22 +37,36 @@ export async function getChanges(options: ChangeOptions): Promise<{ total: numbe
   }
   if (options.policies?.length) base.type = { $in: options.policies.map(toPolicyKey) };
 
-  // Date filter applies after pairing so the first change in range still
-  // compares against the capture just before `since`
   const range: Record<string, Date> = {};
   if (options.since) range.$gte = options.since;
   if (options.until) range.$lt = endOfDay(options.until);
 
+  // Only captures inside the date range are paired, so the window sort doesn't
+  // cover the whole archive. The first capture in range per policy still needs
+  // the capture just before `since`: add one anchor row per policy holding its
+  // latest earlier date (a $group, which needs no sort), then drop the anchors.
+  const pipeline: object[] = [{ $match: { ...base, ...(Object.keys(range).length && { date_fetched: range }) } }];
+  if (options.since) {
+    pipeline.push({ $unionWith: {
+      coll: "documents_v2",
+      pipeline: [
+        { $match: { ...base, date_fetched: { $lt: options.since } } },
+        { $group: { _id: { c: "$company_id", t: "$type" }, date_fetched: { $max: "$date_fetched" } } },
+        { $project: { _id: 0, company_id: "$_id.c", type: "$_id.t", date_fetched: 1, anchor: { $literal: true } } },
+      ],
+    } });
+  }
+
   const [{ total, page }] = await database
     .collection("documents_v2")
     .aggregate<{ total: { n: number }[] | number; page: CapturePair[] }>([
-      { $match: base },
+      ...pipeline,
       { $setWindowFields: {
         partitionBy: { c: "$company_id", t: "$type" },
         sortBy: { date_fetched: 1 },
         output: { prev: { $shift: { output: "$date_fetched", by: -1 } } },
       } },
-      { $match: { prev: { $ne: null }, ...(Object.keys(range).length && { date_fetched: range }) } },
+      { $match: { prev: { $ne: null }, anchor: { $ne: true } } },
       { $facet: {
         total: [{ $count: "n" }],
         page: [
@@ -63,7 +77,13 @@ export async function getChanges(options: ChangeOptions): Promise<{ total: numbe
         ],
       } },
       { $project: { total: { $ifNull: [{ $arrayElemAt: ["$total.n", 0] }, 0] }, page: 1 } },
-    ])
+    ], {
+      // Without since/platform the window still sorts every capture; let large
+      // sorts spill to disk instead of failing at the 100MB memory limit
+      allowDiskUse: true,
+      // Bound any single request's database time
+      maxTimeMS: 20_000,
+    })
     .toArray();
 
   if (page.length === 0) return { total: total as number, results: [] };
