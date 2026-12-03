@@ -3,6 +3,7 @@ import Script from 'next/script';
 import { Analytics } from "@vercel/analytics/next";
 import "../globals.css";
 import ClientLayout from "@/components/ui/ClientLayout";
+import { API_BANNER_PRELOAD_SCRIPT } from "@/components/ui/announcement/apiBannerConfig";
 
 export const metadata: Metadata = {
   title: "Transparency Hub",
@@ -48,8 +49,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    // The pre-paint script below may add a class to <html> before hydration
+    <html lang="en" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: API_BANNER_PRELOAD_SCRIPT }} />
         <script 
           type="application/ld+json"
           dangerouslySetInnerHTML={{
@@ -74,6 +77,7 @@ export default function RootLayout({
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:ital,wght@0,200..900;1,200..900&display=swap" rel="stylesheet" />
+        <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@400;600&display=swap" rel="stylesheet" />
       </head>
       <body>
         <ClientLayout >

@@ -3,7 +3,8 @@ import { getPlatformData } from "@/components/lib/getPlatformData";
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
-    const platformName = decodeURIComponent(searchParams.get('q') || '');
+    // searchParams is already decoded; decoding again breaks names containing "%"
+    const platformName = searchParams.get('q') || '';
 
     const data = await getPlatformData(platformName);
 

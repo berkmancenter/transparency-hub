@@ -14,7 +14,8 @@ function slugify(value: string): string {
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
-    const platformName = decodeURIComponent(searchParams.get('q') || '');
+    // searchParams is already decoded; decoding again breaks names containing "%"
+    const platformName = searchParams.get('q') || '';
 
     const dbConnection = await connectToDatabase();
     if (!dbConnection?.database) {
@@ -89,6 +90,12 @@ export async function GET(request: Request) {
       headers: {
         "Content-Type": "application/zip",
         "Content-Disposition": `attachment; filename="${slugify(platformName)}-txt-captures.zip"`,
+        // Building the zip fetches every capture from storage, so let the edge
+        // serve repeat downloads, but only when no file was missing; a zip
+        // left incomplete by a storage error must not be cached
+        "Cache-Control": Object.keys(entries).length === documents.length
+          ? "public, s-maxage=3600, stale-while-revalidate=86400"
+          : "no-store",
       },
     });
   } catch (error) {

@@ -10,6 +10,9 @@ export default function Footer() {
           <Link className="p-[10px] hover:bg-[#FFFFFF33] mb-auto mr-auto" href="/legal">
             Legal
           </Link>
+          <Link className="p-[10px] hover:bg-[#FFFFFF33] mb-auto mr-auto" href="/about/researchers/api">
+            API Docs
+          </Link>
           <Link className="p-[10px] hover:bg-[#FFFFFF33] mb-auto mr-auto" href="https://docs.google.com/forms/d/e/1FAIpQLSd52zO1B0H5EvNv1P2favczcwV9N7X54eqSlvUxqsEvdkc8nA/viewform" target="_blank" rel="noopener noreferrer">
             Request New Policy
           </Link>
