@@ -21,6 +21,10 @@ export default function Researchers() {
               <li>Researchers can use the html resources to perform their own text extraction as it best suits their needs</li>
             </ul>
           </section>
+          <h2 className="ASML_Heading !text-[32px]/[43px] !font-[900]">Public API</h2>
+          <section className="ASML_Text Paragraph whitespace-pre-wrap">
+            Query the archive programmatically, from platform lists and policy captures to the changes between versions, with our free, read-only JSON API. See the <Link href="/about/researchers/api" className="underline whitespace-nowrap">API documentation<img className="w-[6px] inline ml-1 mb-1" src="/Arrow_right_logomark.png" alt="" /></Link>
+          </section>
           <h2 className="ASML_Heading !text-[32px]/[43px] !font-[900]">Web Archive Format (.warc/.wacz)</h2>
           <section className="ASML_Text Paragraph whitespace-pre-wrap">
             <ul className="list-disc list-inside pl-3">
@@ -71,7 +75,7 @@ export default function Researchers() {
 }`}
             </ul>
           </section>
-          
+
           <h2 className="ASML_Heading !text-[32px]/[43px] !font-[900]">Database Access</h2>
           <section className="ASML_Text Paragraph whitespace-pre-wrap">
             For researchers seeking full database access for a formal research purpose, please <Link href="https://forms.gle/zNYsAqTcJz2iPw3j9" className="underline whitespace-nowrap">contact us<img className="w-[6px] inline ml-1 mb-1" src="/Arrow_right_logomark.png" alt="" /></Link>

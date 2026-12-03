@@ -46,7 +46,7 @@ export default function Sidebar({
             <Link className={`mr-auto p-[10px] hover:bg-[#FFFFFF33] ${pathname === "/projects" ? "underline" : ""}`} href="/projects" onClick={onCloseAction}>
               Projects
             </Link>
-            <Link className={`mr-auto p-[10px] hover:bg-[#FFFFFF33] ${pathname === "/about/researchers" ? "underline" : ""}`} href="/about/researchers" onClick={onCloseAction}>
+            <Link className={`mr-auto p-[10px] hover:bg-[#FFFFFF33] ${pathname.startsWith("/about/researchers") ? "underline" : ""}`} href="/about/researchers" onClick={onCloseAction}>
               For Researchers
             </Link>
             <Link className={`mr-auto p-[10px] hover:bg-[#FFFFFF33] ${pathname === "/about" ? "underline" : ""}`} href="/about" onClick={onCloseAction}>

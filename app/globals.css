@@ -100,6 +100,48 @@ replay-web-page {
   text-decoration: underline;
 }
 
+/* Set before first paint by the root layout once the visitor has dismissed it */
+.api-banner-dismissed #api-announcement {
+  display: none;
+}
+
+.ASML_Code {
+  font-family: "Source Code Pro", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-weight: 400;
+  font-style: normal;
+  color: var(--color-foreground);
+}
+
+/* API docs content column on desktop: centered on the page like other pages
+   (80% wide, at most 1016px), but never closer than 3rem to the side nav,
+   which takes min(25%, 320px) on the left. On narrower desktops the column
+   starts just right of the nav and fills the rest of the width. */
+@media (min-width: 64rem) {
+  .api-docs-content {
+    max-width: 1016px;
+    margin-left: max(calc(min(25%, 320px) + 3rem), calc((100% - min(1016px, 80%)) / 2));
+    margin-right: 3rem;
+  }
+}
+
+/* Horizontal scrollbar for code blocks */
+.code-scrollbar {
+  scrollbar-color: #878787 transparent;
+}
+
+.code-scrollbar::-webkit-scrollbar {
+  height: 8px;
+}
+
+.code-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.code-scrollbar::-webkit-scrollbar-thumb {
+  background: #878787;
+  border-radius: 8px;
+}
+
 /* TODO: Fix Scrollbar styling */
 .custom-scrollbar::-webkit-scrollbar {
   width: 0.5dvw;

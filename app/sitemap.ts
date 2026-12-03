@@ -1,7 +1,14 @@
 import type { MetadataRoute } from 'next';
+import { API_DOC_PAGES } from '@/components/ui/api_docs/apiDocsConfig';
 
 export default function sitemap(): MetadataRoute.Sitemap {
   return [
+    ...API_DOC_PAGES.map((page) => ({
+      url: `https://hub.transparency.berkmancenter.org${page.href}`,
+      lastModified: new Date(),
+      changeFrequency: 'monthly' as const,
+      priority: 0.5,
+    })),
     {
       url: 'https://hub.transparency.berkmancenter.org',
       lastModified: new Date(),

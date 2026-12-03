@@ -24,7 +24,7 @@ export default function Header({
         <Link className={`p-[10px] hover:bg-[#FFFFFF33] ${pathname === "/projects" ? "underline" : ""}`} href="/projects">
           Projects
         </Link>
-        <Link className={`p-[10px] hover:bg-[#FFFFFF33] ${pathname === "/about/researchers" ? "underline" : ""}`} href="/about/researchers">
+        <Link className={`p-[10px] hover:bg-[#FFFFFF33] ${pathname.startsWith("/about/researchers") ? "underline" : ""}`} href="/about/researchers">
           For Researchers
         </Link>
         <Link className={`p-[10px] hover:bg-[#FFFFFF33] ${pathname === "/about" ? "underline" : ""}`} href="/about">
